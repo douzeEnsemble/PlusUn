@@ -2,6 +2,10 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Design
+
+L'apparence suit la famille douzeEnsemble, dont la référence est le `DESIGN.md` du dépôt `Website` : neutres communs, un seul accent pour l'application (bleu, `--primary`), titres en Bricolage Grotesque auto-hébergée (`src/fonts/`), boutons pilule (rempli pour la seule action principale), thème et accessibilité dans le menu « ⋯ », monogramme « dE » dans l'en-tête. `--accent` reste la couleur que l'utilisateur donne à une carte. Une couleur se déclare une seule fois avec `light-dark()`.
+
 ## Commands
 
 This repo has two independent npm projects: the root app and `worker/` (Cloudflare Worker). Run commands from the relevant directory.
