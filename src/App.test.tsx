@@ -154,7 +154,7 @@ describe('App', () => {
         seed(makeCounter())
         render(<App />)
         openMenu()
-        expect(document.querySelectorAll('.app-menu button')).toHaveLength(6)
+        expect(document.querySelectorAll('.app-menu button')).toHaveLength(7)
       })
 
       it('cliquer sur les notifications referme le menu', async () => {
@@ -172,6 +172,7 @@ describe('App', () => {
     describe('menu', () => {
       it.each([
         ['Thème : Auto'],
+        ['Accessibilité'],
         ['Synchroniser'],
         ['Mode focus'],
         ['Plein écran'],
@@ -240,11 +241,11 @@ describe('App', () => {
         const meta = document.querySelector('meta[name="theme-color"]')!
         window.localStorage.setItem('+1.theme.v1', JSON.stringify('dark'))
         const first = render(<App />)
-        expect(meta.getAttribute('content')).toBe('#0f172a')
+        expect(meta.getAttribute('content')).toBe('#0f1419')
         first.unmount()
         window.localStorage.setItem('+1.theme.v1', JSON.stringify('light'))
         render(<App />)
-        expect(meta.getAttribute('content')).toBe('#f8fafc')
+        expect(meta.getAttribute('content')).toBe('#ffffff')
       })
 
       it("la vue Archivés se quitte avec le même bouton", async () => {
@@ -1086,7 +1087,7 @@ describe('App', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Thème : Auto' }))
       openMenu()
       fireEvent.click(screen.getByRole('button', { name: 'Thème : Clair' }))
-      expect(meta?.getAttribute('content')).toBe('#0f172a')
+      expect(meta?.getAttribute('content')).toBe('#0f1419')
     })
   })
 
@@ -2285,5 +2286,31 @@ describe('App', () => {
       // @ts-expect-error nettoyage du stub posé pour ce test
       delete document.exitFullscreen
     })
+  })
+})
+
+describe('famille douzeEnsemble', () => {
+  it('porte le monogramme, lien vers le site', () => {
+    render(<App />)
+    const link = document.querySelector('a.monogram')!
+    expect(link).toHaveAttribute('href', 'https://www.douzeensemble.fr/')
+    expect(link.querySelector('img')).toHaveAttribute('alt', 'Site douzeEnsemble')
+  })
+
+  it('ouvre puis ferme les réglages d’accessibilité depuis le menu', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /^Ouvrir le menu/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Accessibilité' }))
+    expect(screen.getByRole('dialog', { name: 'Accessibilité' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Fermer' }))
+    expect(screen.queryByRole('dialog', { name: 'Accessibilité' })).not.toBeInTheDocument()
+  })
+})
+
+describe('réglages d’accessibilité enregistrés', () => {
+  it('s’appliquent au démarrage, animations comprises', () => {
+    localStorage.setItem('+1.a11y.v1', JSON.stringify({ reduceMotion: true }))
+    render(<App />)
+    expect(document.documentElement).toHaveAttribute('data-reduce-motion')
   })
 })

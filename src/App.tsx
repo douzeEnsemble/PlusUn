@@ -1,11 +1,14 @@
+import { AccessibilityModal } from './components/AccessibilityModal'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, Reorder } from 'framer-motion'
+import { AnimatePresence, MotionConfig, Reorder } from 'framer-motion'
 import { useLocalStorage } from './hooks/useLocalStorage'
 import { useRemoteSync } from './hooks/useRemoteSync'
 import { useSystemDarkMode } from './hooks/useSystemDarkMode'
+import { applyAccessibility, useAccessibility } from './accessibility'
 import { CounterCard } from './components/CounterCard'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import {
+  AccessibilityIcon,
   ArchiveIcon,
   BellIcon,
   CloseIcon,
@@ -150,6 +153,7 @@ export default function App() {
   // c'est l'action la plus fréquente, elle ne doit pas se cacher derrière un
   // clic supplémentaire.
   const [menuOpen, setMenuOpen] = useState(false)
+  const [a11yOpen, setA11yOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
 
@@ -237,6 +241,8 @@ export default function App() {
 
   const [themePreference, setThemePreference] = useLocalStorage<ThemePreference>('+1.theme.v1', 'system')
   const systemDark = useSystemDarkMode()
+  const a11y = useAccessibility()
+  useEffect(() => applyAccessibility(a11y), [a11y])
   const activeTheme = themePreference === 'system' ? (systemDark ? 'dark' : 'light') : themePreference
 
   // Masque l'en-tête (titre, icônes, recherche, filtre archivés) pour ne
@@ -321,7 +327,7 @@ export default function App() {
     document.documentElement.dataset.theme = activeTheme
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', activeTheme === 'dark' ? '#0f172a' : '#f8fafc')
+      ?.setAttribute('content', activeTheme === 'dark' ? '#0f1419' : '#ffffff')
   }, [activeTheme])
 
   // Garde un instantané des compteurs avant une action destructrice (ou
@@ -525,6 +531,7 @@ export default function App() {
   const ArchiveViewIcon = ARCHIVE_VIEW_ICON[archiveView]
 
   return (
+    <MotionConfig reducedMotion={a11y.reduceMotion ? 'always' : 'user'}>
     <div className="app">
       <span className="sr-only" aria-live="polite">
         {reorderAnnouncement}
@@ -545,6 +552,9 @@ export default function App() {
       {!focusMode && (
         <>
           <header className="app-header">
+            <a className="monogram" href="https://www.douzeensemble.fr/">
+              <img src={`${import.meta.env.BASE_URL}monogramme.svg`} width="36" height="36" alt="Site douzeEnsemble" />
+            </a>
             <h1>PlusUn</h1>
             <div className="app-header-actions">
               <button className="add-btn" onClick={addCounter}>
@@ -588,6 +598,17 @@ export default function App() {
                   title={`Thème : ${THEME_LABEL[themePreference]}`}
                 >
                   <ThemeIcon />
+                </button>
+                <button
+                  className="add-btn icon-btn"
+                  onClick={() => {
+                    setA11yOpen(true)
+                    setMenuOpen(false)
+                  }}
+                  aria-label="Accessibilité"
+                  title="Accessibilité"
+                >
+                  <AccessibilityIcon />
                 </button>
                 <button
                   className={`add-btn icon-btn${hasSyncError ? ' icon-btn--alert' : ''}`}
@@ -767,6 +788,8 @@ export default function App() {
         )}
       </main>
 
+      {a11yOpen && <AccessibilityModal onClose={() => setA11yOpen(false)} />}
+
       {syncOpen && (
         <ErrorBoundary
           fallback={(retry) => (
@@ -815,5 +838,6 @@ export default function App() {
         </div>
       )}
     </div>
+    </MotionConfig>
   )
 }

@@ -21,7 +21,7 @@ const fallbackStyle: React.CSSProperties = {
   textAlign: 'center',
   fontFamily: 'system-ui, sans-serif',
   color: '#0f172a',
-  background: '#f8fafc',
+  background: '#ffffff',
 }
 
 const fallbackButtonStyle: React.CSSProperties = {
