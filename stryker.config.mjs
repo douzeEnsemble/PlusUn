@@ -3,6 +3,7 @@
 // .github/scripts/mutation-matrix.mjs) et le runner « command » ne relance que
 // ces tests-là pour chaque mutant (au lieu des 14 fichiers : ~25 min -> ~2 min).
 export const targets = {
+  'src/components/Preferences.tsx': ['src/components/Preferences.test.tsx'],
   'src/odds.ts': ['src/odds.test.ts'],
   'src/date.ts': ['src/date.test.ts'],
   'src/sync.ts': ['src/sync.test.ts'],

@@ -1,4 +1,5 @@
-import { AccessibilityModal } from './components/AccessibilityModal'
+import { PreferencesButton } from './components/Preferences'
+import type { ThemePreference } from './theme'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, Reorder } from 'framer-motion'
 import { useLocalStorage } from './hooks/useLocalStorage'
@@ -8,19 +9,15 @@ import { applyAccessibility, useAccessibility } from './accessibility'
 import { CounterCard } from './components/CounterCard'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import {
-  AccessibilityIcon,
   ArchiveIcon,
   BellIcon,
   CloseIcon,
   EyeIcon,
   FocusIcon,
   FullscreenIcon,
-  MoonIcon,
   MoreIcon,
   SearchIcon,
-  SunIcon,
   SyncIcon,
-  ThemeAutoIcon,
 } from './components/icons'
 import { decodeCountersFromParam, migrateStoredCounter } from './sync'
 import { mergeVisibleOrder } from './reorder'
@@ -43,11 +40,7 @@ const SYNC_NOTICE_TIMEOUT_MS = 4000
 // l'instantané gardé en mémoire.
 const MAX_UNDO_STACK = 10
 
-type ThemePreference = 'system' | 'light' | 'dark'
 
-const THEME_ICON: Record<ThemePreference, typeof ThemeAutoIcon> = { system: ThemeAutoIcon, light: SunIcon, dark: MoonIcon }
-const THEME_LABEL: Record<ThemePreference, string> = { system: 'Auto', light: 'Clair', dark: 'Sombre' }
-const NEXT_THEME: Record<ThemePreference, ThemePreference> = { system: 'light', light: 'dark', dark: 'system' }
 
 // 'unsupported' n'a pas de libellé de bouton : le bouton est masqué dans ce
 // cas plutôt que de proposer une action qui ne peut rien faire.
@@ -153,7 +146,6 @@ export default function App() {
   // c'est l'action la plus fréquente, elle ne doit pas se cacher derrière un
   // clic supplémentaire.
   const [menuOpen, setMenuOpen] = useState(false)
-  const [a11yOpen, setA11yOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
 
@@ -527,7 +519,6 @@ export default function App() {
       : archivedCount > 0
         ? `Vue : Actifs (${archivedCount} archivé(s))`
         : 'Vue : Actifs'
-  const ThemeIcon = THEME_ICON[themePreference]
   const ArchiveViewIcon = ARCHIVE_VIEW_ICON[archiveView]
 
   return (
@@ -556,6 +547,7 @@ export default function App() {
               <img src={`${import.meta.env.BASE_URL}monogramme.svg`} width="36" height="36" alt="Site douzeEnsemble" />
             </a>
             <h1>PlusUn</h1>
+            <PreferencesButton theme={themePreference} onThemeChange={setThemePreference} />
             <div className="app-header-actions">
               <button className="add-btn" onClick={addCounter}>
                 + Nouveau compteur
@@ -588,28 +580,6 @@ export default function App() {
                     <SearchIcon />
                   </button>
                 )}
-                <button
-                  className="add-btn icon-btn"
-                  onClick={() => {
-                    setThemePreference(NEXT_THEME[themePreference])
-                    setMenuOpen(false)
-                  }}
-                  aria-label={`Thème : ${THEME_LABEL[themePreference]}`}
-                  title={`Thème : ${THEME_LABEL[themePreference]}`}
-                >
-                  <ThemeIcon />
-                </button>
-                <button
-                  className="add-btn icon-btn"
-                  onClick={() => {
-                    setA11yOpen(true)
-                    setMenuOpen(false)
-                  }}
-                  aria-label="Accessibilité"
-                  title="Accessibilité"
-                >
-                  <AccessibilityIcon />
-                </button>
                 <button
                   className={`add-btn icon-btn${hasSyncError ? ' icon-btn--alert' : ''}`}
                   onClick={() => {
@@ -787,8 +757,6 @@ export default function App() {
           </Reorder.Group>
         )}
       </main>
-
-      {a11yOpen && <AccessibilityModal onClose={() => setA11yOpen(false)} />}
 
       {syncOpen && (
         <ErrorBoundary
