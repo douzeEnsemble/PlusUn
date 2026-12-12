@@ -46,6 +46,13 @@ vi.mock('./notifications', () => ({
   showLocalNotification: vi.fn(),
 }))
 
+// Enveloppe la vraie MotionConfig pour lire le réglage qu'elle reçoit.
+const motionConfig = vi.hoisted(() => vi.fn())
+vi.mock('framer-motion', async (original) => {
+  const actual = await original<typeof import('framer-motion')>()
+  return { ...actual, MotionConfig: (props: Parameters<typeof actual.MotionConfig>[0]) => (motionConfig(props.reducedMotion), <actual.MotionConfig {...props} />) }
+})
+
 function makeCounter(overrides: Partial<Counter> = {}): Counter {
   return {
     id: 'existing-1',
@@ -2277,6 +2284,7 @@ describe('famille douzeEnsemble', () => {
     const link = document.querySelector('a.monogram')!
     expect(link).toHaveAttribute('href', 'https://www.douzeensemble.fr/')
     expect(link.querySelector('img')).toHaveAttribute('alt', 'Site douzeEnsemble')
+    expect(link.querySelector('img')).toHaveAttribute('src', `${import.meta.env.BASE_URL}monogramme.svg`)
   })
 
   it('ouvre puis ferme les réglages depuis l’en-tête', () => {
@@ -2289,6 +2297,14 @@ describe('famille douzeEnsemble', () => {
 })
 
 describe('réglages d’accessibilité enregistrés', () => {
+  it('transmettent le choix sur les animations à la bibliothèque', () => {
+    render(<App />)
+    expect(motionConfig).toHaveBeenLastCalledWith('user')
+    fireEvent.click(screen.getByRole('button', { name: 'Apparence et accessibilité' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Réduire les animations' }))
+    expect(motionConfig).toHaveBeenLastCalledWith('always')
+  })
+
   it('s’appliquent dès qu’ils changent', () => {
     render(<App />)
     expect(document.documentElement).not.toHaveAttribute('data-large-text')
