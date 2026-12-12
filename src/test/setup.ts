@@ -40,6 +40,6 @@ if (!('randomUUID' in crypto)) {
 if (!document.querySelector('meta[name="theme-color"]')) {
   const meta = document.createElement('meta')
   meta.name = 'theme-color'
-  meta.content = '#f8fafc'
+  meta.content = '#ffffff'
   document.head.appendChild(meta)
 }
