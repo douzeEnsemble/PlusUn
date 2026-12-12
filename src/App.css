@@ -48,7 +48,7 @@
   gap: 8px;
 }
 
-/* Menu déroulant horizontal (recherche, thème, partage, plein écran, filtre
+/* Menu déroulant horizontal (recherche, partage, plein écran, filtre
    Actifs/Archivés) : replié par défaut derrière le bouton ⋯ de l'en-tête,
    il s'ouvre en survol (position absolue ancrée sous celui-ci) plutôt qu'en
    repoussant le reste de la page vers le bas. */

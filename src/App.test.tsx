@@ -78,6 +78,18 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+const chooseTheme = (name: 'Auto' | 'Clair' | 'Sombre') => {
+  fireEvent.click(screen.getByRole('button', { name: 'Apparence et accessibilité' }))
+  fireEvent.click(screen.getByRole('radio', { name }))
+  fireEvent.click(screen.getByRole('button', { name: 'Fermer' }))
+}
+
+const expectTheme = (name: 'Auto' | 'Clair' | 'Sombre') => {
+  fireEvent.click(screen.getByRole('button', { name: 'Apparence et accessibilité' }))
+  expect(screen.getByRole('radio', { name })).toBeChecked()
+  fireEvent.click(screen.getByRole('button', { name: 'Fermer' }))
+}
+
 describe('App', () => {
   describe('détails de comportement', () => {
     const seed = (...counters: Counter[]) => window.localStorage.setItem('+1.counters.v1', JSON.stringify(counters))
@@ -154,7 +166,7 @@ describe('App', () => {
         seed(makeCounter())
         render(<App />)
         openMenu()
-        expect(document.querySelectorAll('.app-menu button')).toHaveLength(7)
+        expect(document.querySelectorAll('.app-menu button')).toHaveLength(5)
       })
 
       it('cliquer sur les notifications referme le menu', async () => {
@@ -171,8 +183,6 @@ describe('App', () => {
 
     describe('menu', () => {
       it.each([
-        ['Thème : Auto'],
-        ['Accessibilité'],
         ['Synchroniser'],
         ['Mode focus'],
         ['Plein écran'],
@@ -225,16 +235,6 @@ describe('App', () => {
         expect(menuButton(/^Ouvrir le menu/)).toHaveClass('icon-btn--alert')
         openMenu()
         expect(menuButton(/^Synchroniser/)).toHaveClass('icon-btn--alert')
-      })
-
-      it("le bouton de thème porte son libellé en nom accessible et en infobulle, et fait tourner les thèmes", () => {
-        render(<App />)
-        openMenu()
-        expect(menuButton('Thème : Auto')).toHaveAttribute('title', 'Thème : Auto')
-        expect(menuButton('Thème : Auto')).toHaveAttribute('aria-label', 'Thème : Auto')
-        fireEvent.click(menuButton('Thème : Auto'))
-        openMenu()
-        expect(menuButton('Thème : Clair')).toHaveAttribute('title', 'Thème : Clair')
       })
 
       it("applique la couleur de la barre de statut selon le thème", () => {
@@ -1019,8 +1019,7 @@ describe('App', () => {
 
     it('démarre en mode automatique et suit la préférence système', () => {
       render(<App />)
-      openMenu()
-      expect(screen.getByRole('button', { name: 'Thème : Auto' })).toBeInTheDocument()
+      expectTheme('Auto')
       // matchMedia est mocké sur `matches: false` (clair) dans le setup des tests.
       expect(document.documentElement.dataset.theme).toBe('light')
     })
@@ -1047,46 +1046,30 @@ describe('App', () => {
 
     it('permet de forcer le thème clair puis sombre puis de revenir en automatique', () => {
       render(<App />)
-      openMenu()
-      const toggle = screen.getByRole('button', { name: 'Thème : Auto' })
-
-      fireEvent.click(toggle)
-      // Le menu se referme après chaque sélection (comme un menu classique) :
-      // il faut le rouvrir avant chaque clic suivant sur le même bouton.
-      openMenu()
-      expect(screen.getByRole('button', { name: 'Thème : Clair' })).toBeInTheDocument()
+      expectTheme('Auto')
+      chooseTheme('Clair')
+      expectTheme('Clair')
       expect(document.documentElement.dataset.theme).toBe('light')
-
-      fireEvent.click(screen.getByRole('button', { name: 'Thème : Clair' }))
-      openMenu()
-      expect(screen.getByRole('button', { name: 'Thème : Sombre' })).toBeInTheDocument()
+      chooseTheme('Sombre')
+      expectTheme('Sombre')
       expect(document.documentElement.dataset.theme).toBe('dark')
-
-      fireEvent.click(screen.getByRole('button', { name: 'Thème : Sombre' }))
-      openMenu()
-      expect(screen.getByRole('button', { name: 'Thème : Auto' })).toBeInTheDocument()
+      chooseTheme('Auto')
+      expectTheme('Auto')
     })
 
     it('retient le thème choisi après rechargement', () => {
       const { unmount } = render(<App />)
-      openMenu()
-      fireEvent.click(screen.getByRole('button', { name: 'Thème : Auto' }))
-      openMenu()
-      expect(screen.getByRole('button', { name: 'Thème : Clair' })).toBeInTheDocument()
+      chooseTheme('Clair')
       unmount()
 
       render(<App />)
-      openMenu()
-      expect(screen.getByRole('button', { name: 'Thème : Clair' })).toBeInTheDocument()
+      expectTheme('Clair')
     })
 
     it('adapte la couleur de la barre de statut au thème actif', () => {
       render(<App />)
-      openMenu()
       const meta = document.querySelector('meta[name="theme-color"]')
-      fireEvent.click(screen.getByRole('button', { name: 'Thème : Auto' }))
-      openMenu()
-      fireEvent.click(screen.getByRole('button', { name: 'Thème : Clair' }))
+      chooseTheme('Sombre')
       expect(meta?.getAttribute('content')).toBe('#0f1419')
     })
   })
@@ -1125,8 +1108,7 @@ describe('App', () => {
     it("migre la préférence de thème depuis l'ancienne clé et la nettoie", () => {
       window.localStorage.setItem('compteur.theme.v1', JSON.stringify('dark'))
       render(<App />)
-      openMenu()
-      expect(screen.getByRole('button', { name: 'Thème : Sombre' })).toBeInTheDocument()
+      expectTheme('Sombre')
       expect(window.localStorage.getItem('compteur.theme.v1')).toBeNull()
     })
 
@@ -2098,9 +2080,9 @@ describe('App', () => {
     it("se ferme et rend le focus au bouton menu à l'appui sur Échap", () => {
       render(<App />)
       openMenu()
-      expect(screen.getByRole('button', { name: 'Thème : Auto' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Synchroniser' })).toBeInTheDocument()
       fireEvent.keyDown(document, { key: 'Escape' })
-      expect(screen.queryByRole('button', { name: 'Thème : Auto' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Synchroniser' })).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Ouvrir le menu' })).toHaveFocus()
     })
 
@@ -2108,22 +2090,22 @@ describe('App', () => {
       render(<App />)
       openMenu()
       fireEvent.keyDown(document, { key: 'a' })
-      expect(screen.getByRole('button', { name: 'Thème : Auto' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Synchroniser' })).toBeInTheDocument()
     })
 
     it('se ferme au clic/tap en dehors', () => {
       render(<App />)
       openMenu()
-      expect(screen.getByRole('button', { name: 'Thème : Auto' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Synchroniser' })).toBeInTheDocument()
       fireEvent.pointerDown(document.body)
-      expect(screen.queryByRole('button', { name: 'Thème : Auto' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Synchroniser' })).not.toBeInTheDocument()
     })
 
     it("un pointerdown à l'intérieur du menu ne le ferme pas", () => {
       render(<App />)
       openMenu()
-      fireEvent.pointerDown(screen.getByRole('button', { name: 'Thème : Auto' }))
-      expect(screen.getByRole('button', { name: 'Thème : Auto' })).toBeInTheDocument()
+      fireEvent.pointerDown(screen.getByRole('button', { name: 'Synchroniser' }))
+      expect(screen.getByRole('button', { name: 'Synchroniser' })).toBeInTheDocument()
     })
   })
 
@@ -2297,13 +2279,12 @@ describe('famille douzeEnsemble', () => {
     expect(link.querySelector('img')).toHaveAttribute('alt', 'Site douzeEnsemble')
   })
 
-  it('ouvre puis ferme les réglages d’accessibilité depuis le menu', () => {
+  it('ouvre puis ferme les réglages depuis l’en-tête', () => {
     render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: /^Ouvrir le menu/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Accessibilité' }))
-    expect(screen.getByRole('dialog', { name: 'Accessibilité' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Apparence et accessibilité' }))
+    expect(screen.getByRole('dialog', { name: 'Apparence et accessibilité' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Fermer' }))
-    expect(screen.queryByRole('dialog', { name: 'Accessibilité' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })
 
