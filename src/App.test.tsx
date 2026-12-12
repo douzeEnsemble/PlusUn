@@ -2289,6 +2289,14 @@ describe('famille douzeEnsemble', () => {
 })
 
 describe('réglages d’accessibilité enregistrés', () => {
+  it('s’appliquent dès qu’ils changent', () => {
+    render(<App />)
+    expect(document.documentElement).not.toHaveAttribute('data-large-text')
+    fireEvent.click(screen.getByRole('button', { name: 'Apparence et accessibilité' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Texte plus grand' }))
+    expect(document.documentElement).toHaveAttribute('data-large-text')
+  })
+
   it('s’appliquent au démarrage, animations comprises', () => {
     localStorage.setItem('+1.a11y.v1', JSON.stringify({ reduceMotion: true }))
     render(<App />)
