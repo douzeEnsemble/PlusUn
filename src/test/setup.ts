@@ -43,3 +43,17 @@ if (!document.querySelector('meta[name="theme-color"]')) {
   meta.content = '#ffffff'
   document.head.appendChild(meta)
 }
+
+// jsdom (depuis 31.3) planifie ses images d'animation avec le setTimeout
+// global : une image demandée pendant qu'un test a de faux minuteurs reste
+// attachée à un faux minuteur jamais déclenché une fois les vrais rétablis,
+// et plus aucun requestAnimationFrame ne s'exécute dans le fichier (les
+// animations de sortie de framer-motion ne se terminent plus). On planifie
+// donc les images avec le vrai setTimeout, capturé avant tout test ; un test
+// qui fait aussi semblant pour requestAnimationFrame le remplace le temps
+// de ses faux minuteurs.
+const realSetTimeout = globalThis.setTimeout
+const realClearTimeout = globalThis.clearTimeout
+window.requestAnimationFrame = (callback) =>
+  Number(realSetTimeout(() => callback(performance.now()), 1000 / 60))
+window.cancelAnimationFrame = (handle) => realClearTimeout(handle)
