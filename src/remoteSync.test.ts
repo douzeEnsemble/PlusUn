@@ -6,6 +6,7 @@ import {
   isValidSyncCode,
   normalizeSyncCode,
   pushSyncState,
+  sameCounters,
 } from './remoteSync'
 import type { Counter } from './types'
 
@@ -182,5 +183,18 @@ describe('appels réseau', () => {
         'Impossible de synchroniser'
       )
     })
+  })
+})
+
+describe('sameCounters', () => {
+  it('reconnaît la même donnée', () => {
+    expect(sameCounters([{ id: 'a', count: 1 }], [{ id: 'a', count: 1 }])).toBe(true)
+    expect(sameCounters([], [])).toBe(true)
+  })
+
+  it('reconnaît une donnée différente (valeur, nombre, ordre)', () => {
+    expect(sameCounters([{ id: 'a', count: 1 }], [{ id: 'a', count: 2 }])).toBe(false)
+    expect(sameCounters([], [{ id: 'a' }])).toBe(false)
+    expect(sameCounters([{ id: 'a' }, { id: 'b' }], [{ id: 'b' }, { id: 'a' }])).toBe(false)
   })
 })

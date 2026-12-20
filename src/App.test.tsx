@@ -107,7 +107,7 @@ describe('App', () => {
       let trigger: (() => void) | undefined
       vi.mocked(useRemoteSync).mockImplementation((_u, _c, _s, onRemoteUpdate) => {
         trigger = onRemoteUpdate
-        return { code: null, status: 'disabled', errorMessage: null, createCode: async () => false, joinCode: async () => 'error', disable: () => {}, ...overrides }
+        return { code: null, status: 'disabled', errorMessage: null, createCode: async () => false, joinCode: async () => 'error', resend: async () => {}, disable: () => {}, ...overrides }
       })
       return () => trigger?.()
     }
@@ -1365,7 +1365,7 @@ describe('App', () => {
       let triggerRemoteUpdate: (() => void) | undefined
       vi.mocked(useRemoteSync).mockImplementation((_workerUrl, _counters, _setCounters, onRemoteUpdate) => {
         triggerRemoteUpdate = onRemoteUpdate
-        return { code: null, status: 'disabled', errorMessage: null, createCode: async () => false, joinCode: async () => 'error', disable: () => {} }
+        return { code: null, status: 'disabled', errorMessage: null, createCode: async () => false, joinCode: async () => 'error', resend: async () => {}, disable: () => {} }
       })
 
       render(<App />)
@@ -1393,7 +1393,7 @@ describe('App', () => {
         errorMessage: 'Failed to fetch',
         createCode: async () => false,
         joinCode: async () => 'error',
-        disable: () => {},
+        resend: async () => {}, disable: () => {},
       })
 
       render(<App />)
@@ -1409,7 +1409,7 @@ describe('App', () => {
         errorMessage: 'Failed to fetch',
         createCode: async () => false,
         joinCode: async () => 'error',
-        disable: () => {},
+        resend: async () => {}, disable: () => {},
       })
 
       render(<App />)
@@ -1419,6 +1419,22 @@ describe('App', () => {
       expect(syncBtn).toHaveClass('icon-btn--alert')
     })
 
+    it("marque aussi le bouton du menu quand le serveur n'a pas enregistré la donnée envoyée", () => {
+      vi.mocked(useRemoteSync).mockReturnValue({
+        code: 'ABCDEFGH',
+        status: 'mismatch',
+        errorMessage: "Le serveur n'a pas enregistré exactement tes compteurs.",
+        createCode: async () => false,
+        joinCode: async () => 'error',
+        resend: async () => {},
+        disable: () => {},
+      })
+
+      render(<App />)
+
+      expect(screen.getByRole('button', { name: 'Ouvrir le menu (erreur de synchronisation)' })).toHaveClass('icon-btn--alert')
+    })
+
     it("n'affiche aucun indicateur quand la synchro n'est pas en erreur", () => {
       vi.mocked(useRemoteSync).mockReturnValue({
         code: 'ABCDEFGH',
@@ -1426,7 +1442,7 @@ describe('App', () => {
         errorMessage: null,
         createCode: async () => false,
         joinCode: async () => 'error',
-        disable: () => {},
+        resend: async () => {}, disable: () => {},
       })
 
       render(<App />)

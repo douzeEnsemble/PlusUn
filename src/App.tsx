@@ -506,7 +506,7 @@ export default function App() {
   // bouton Synchroniser dans le menu déroulant : sans ça, rien ne
   // l'indiquait en dehors de la modale Synchroniser elle-même, qu'il faut
   // donc ouvrir "à l'aveugle" pour découvrir qu'un souci existe.
-  const hasSyncError = remoteSync.status === 'error'
+  const hasSyncError = remoteSync.status === 'error' || remoteSync.status === 'mismatch'
 
   // Calculés une fois pour servir à la fois d'aria-label et d'infobulle
   // (`title`) sur leur bouton respectif.

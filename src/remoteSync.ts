@@ -130,3 +130,10 @@ export async function pushSyncState(workerUrl: string, code: string, push: PushR
   if (!response.ok) throw new Error(await errorMessageFor(response, 'Impossible de synchroniser les compteurs.'))
   return { accepted: true, state: toSyncState(await readJsonOrThrow(response)) }
 }
+
+/** DATA-03 : l'état que le serveur dit avoir enregistré est-il celui qu'on lui
+ * a envoyé ? Le serveur reste garant de la donnée ; le client ne fait que
+ * contrôler. */
+export function sameCounters(stored: unknown[], sent: unknown[]): boolean {
+  return JSON.stringify(stored) === JSON.stringify(sent)
+}
