@@ -1,12 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocalStorage } from './useLocalStorage'
-import { createSyncCode, fetchSyncState, isValidSyncCode, normalizeSyncCode, pushSyncState } from '../remoteSync'
+import {
+  createSyncCode,
+  fetchSyncState,
+  isValidSyncCode,
+  normalizeSyncCode,
+  pushSyncState,
+  sameCounters,
+} from '../remoteSync'
 import type { Counter } from '../types'
 
-export type RemoteSyncStatus = 'disabled' | 'syncing' | 'synced' | 'error'
+export type RemoteSyncStatus = 'disabled' | 'syncing' | 'synced' | 'error' | 'mismatch'
 export type JoinSyncCodeOutcome = 'invalid' | 'not-found' | 'error' | 'joined'
 
 const POLL_INTERVAL_MS = 20_000
+const MISMATCH_MESSAGE = "Le serveur n'a pas enregistré exactement tes compteurs."
 // Laisse le temps à plusieurs changements rapprochés (ex: quelques taps de
 // suite, ou une session de comptage manuel étalée sur quelques secondes) de
 // se regrouper en une seule requête, plutôt que d'en envoyer une par
@@ -22,6 +30,8 @@ export interface UseRemoteSyncResult {
   errorMessage: string | null
   createCode: () => Promise<boolean>
   joinCode: (rawCode: string) => Promise<JoinSyncCodeOutcome>
+  /** Renvoie les compteurs locaux après un écart signalé (`status === 'mismatch'`). */
+  resend: () => Promise<void>
   disable: () => void
 }
 
@@ -112,8 +122,10 @@ export function useRemoteSync(
           setCounters(remote.counters)
           onRemoteUpdateRef.current?.()
         }
-        setStatus('synced')
-        setErrorMessage(null)
+        // Un écart signalé reste affiché jusqu'au renvoi : un sondage réussi
+        // ne le prouve pas résolu.
+        setStatus((current) => (current === 'mismatch' ? current : 'synced'))
+        setErrorMessage((current) => (current === MISMATCH_MESSAGE ? current : null))
       } catch {
         if (!cancelled) setStatus('error')
       }
@@ -130,6 +142,38 @@ export function useRemoteSync(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workerUrl, code, setCounters, setCode])
 
+  /** Pousse les compteurs locaux, puis contrôle (DATA-03) que le serveur a
+   * enregistré ce qui lui a été envoyé. */
+  const pushLocal = async (url: string, syncCode: string) => {
+    const sent = countersRef.current
+    try {
+      const result = await pushSyncState(url, syncCode, {
+        baseVersion: lastSyncedVersionRef.current,
+        counters: sent,
+      })
+      if (result.accepted) {
+        setSyncedVersion(result.state.version)
+        if (!sameCounters(result.state.counters, sent)) {
+          setStatus('mismatch')
+          setErrorMessage(MISMATCH_MESSAGE)
+          return
+        }
+      } else {
+        // Un autre appareil a poussé entre-temps (baseVersion n'est plus la
+        // version courante) : on adopte la sienne plutôt que de perdre ses
+        // changements.
+        applyingRemoteRef.current = true
+        setSyncedVersion(result.state.version)
+        setCounters(result.state.counters)
+        onRemoteUpdateRef.current?.()
+      }
+      setStatus('synced')
+      setErrorMessage(null)
+    } catch {
+      setStatus('error')
+    }
+  }
+
   useEffect(() => {
     const isFirstRun = isFirstPushEffectRunRef.current
     isFirstPushEffectRunRef.current = false
@@ -142,29 +186,7 @@ export function useRemoteSync(
 
     // Le nettoyage de l'exécution précédente (ci-dessous) a déjà annulé toute
     // poussée en attente : un changement rapproché la remplace donc par celle-ci.
-    pushTimerRef.current = setTimeout(async () => {
-      try {
-        const result = await pushSyncState(workerUrl, code, {
-          baseVersion: lastSyncedVersionRef.current,
-          counters: countersRef.current,
-        })
-        if (result.accepted) {
-          setSyncedVersion(result.state.version)
-        } else {
-          // Un autre appareil a poussé entre-temps (baseVersion n'est plus la
-          // version courante) : on adopte la sienne plutôt que de perdre ses
-          // changements.
-          applyingRemoteRef.current = true
-          setSyncedVersion(result.state.version)
-          setCounters(result.state.counters)
-          onRemoteUpdateRef.current?.()
-        }
-        setStatus('synced')
-        setErrorMessage(null)
-      } catch {
-        setStatus('error')
-      }
-    }, PUSH_DEBOUNCE_MS)
+    pushTimerRef.current = setTimeout(() => void pushLocal(workerUrl, code), PUSH_DEBOUNCE_MS)
 
     return () => clearTimeout(pushTimerRef.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -246,6 +268,13 @@ export function useRemoteSync(
     }
   }
 
+  const resend = async () => {
+    if (!workerUrl || !code) return
+    setStatus('syncing')
+    setErrorMessage(null)
+    await pushLocal(workerUrl, code)
+  }
+
   const disable = () => {
     clearTimeout(pushTimerRef.current)
     setSyncedVersion(0)
@@ -254,5 +283,5 @@ export function useRemoteSync(
     setErrorMessage(null)
   }
 
-  return { code, status, errorMessage, createCode, joinCode, disable }
+  return { code, status, errorMessage, createCode, joinCode, resend, disable }
 }

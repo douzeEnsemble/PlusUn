@@ -39,6 +39,7 @@ function makeRemoteSync(overrides: Partial<UseRemoteSyncResult> = {}): UseRemote
     errorMessage: null,
     createCode: vi.fn(),
     joinCode: vi.fn(),
+    resend: vi.fn(),
     disable: vi.fn(),
     ...overrides,
   }
@@ -487,6 +488,45 @@ describe('SyncPanel', () => {
           />
         )
         expect(screen.getByText('Panne réseau')).toBeInTheDocument()
+      })
+
+      it("signale un écart de synchronisation et permet de renvoyer", () => {
+        const resend = vi.fn()
+        render(
+          <SyncPanel
+            counters={[]}
+            onClose={vi.fn()}
+            onImport={vi.fn()}
+            remoteSync={makeRemoteSync({ code: 'ABCDEFGH', status: 'mismatch', errorMessage: "Le serveur n'a pas enregistré exactement tes compteurs.", resend })}
+          />
+        )
+        expect(screen.getByText("Le serveur n'a pas enregistré exactement tes compteurs.")).toBeInTheDocument()
+        fireEvent.click(screen.getByRole('button', { name: 'Renvoyer' }))
+        expect(resend).toHaveBeenCalledTimes(1)
+      })
+
+      it("retombe sur un libellé générique en cas d'écart sans détail", () => {
+        render(
+          <SyncPanel
+            counters={[]}
+            onClose={vi.fn()}
+            onImport={vi.fn()}
+            remoteSync={makeRemoteSync({ code: 'ABCDEFGH', status: 'mismatch', errorMessage: null })}
+          />
+        )
+        expect(screen.getByText('Écart de synchronisation')).toBeInTheDocument()
+      })
+
+      it("n'affiche pas « Renvoyer » hors écart", () => {
+        render(
+          <SyncPanel
+            counters={[]}
+            onClose={vi.fn()}
+            onImport={vi.fn()}
+            remoteSync={makeRemoteSync({ code: 'ABCDEFGH', status: 'synced' })}
+          />
+        )
+        expect(screen.queryByRole('button', { name: 'Renvoyer' })).not.toBeInTheDocument()
       })
 
       it("retombe sur un message générique en erreur sans détail", () => {
